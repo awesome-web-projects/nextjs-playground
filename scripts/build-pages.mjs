@@ -2,12 +2,14 @@ import { mkdir, copyFile, writeFile } from 'node:fs/promises'
 import { page } from '../src/studio/design.js'
 
 // Same landing page and local editor as Next.js. No server or npm install required.
-await mkdir('out/dashboard', { recursive: true })
+// Keep Worker assets separate from Next's out/ directory.
+const output = process.argv.includes('--worker') ? '.worker-assets' : 'out'
+await mkdir(output + '/dashboard', { recursive: true })
 for (const file of ['design.js', 'studio.js', 'research.js', 'site.css']) {
-    await copyFile('src/studio/' + file, 'out/' + file)
+    await copyFile('src/studio/' + file, output + '/' + file)
 }
-await copyFile('public/reasonlearn.svg', 'out/reasonlearn.svg')
-await writeFile('out/start.js', "import { mount } from './studio.js'\nmount(document.querySelector('main'))\n")
+await copyFile('public/reasonlearn.svg', output + '/reasonlearn.svg')
+await writeFile(output + '/start.js', "import { mount } from './studio.js'\nmount(document.querySelector('main'))\n")
 for (const studioOnly of [false, true]) {
     const base = studioOnly ? '../' : './'
     const html = `<!doctype html>
@@ -26,11 +28,11 @@ for (const studioOnly of [false, true]) {
 <noscript>Enable JavaScript to edit papers in Reasonlearn.</noscript>
 <main>${page(studioOnly)}</main>
 </body></html>`
-    await writeFile(studioOnly ? 'out/dashboard/index.html' : 'out/index.html', html)
+    await writeFile(output + (studioOnly ? '/dashboard/index.html' : '/index.html'), html)
 }
-await writeFile('out/_headers', `/*
+await writeFile(output + '/_headers', `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'
 `)
-console.log('Cloudflare Pages site built in out/')
+console.log('Cloudflare site built in ' + output + '/')

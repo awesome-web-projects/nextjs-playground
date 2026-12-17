@@ -5,6 +5,16 @@ Next.js renders the landing page at `/` and the focused editor at `/dashboard`.
 The standalone Cloudflare Pages build includes those two routes and all their assets.
 It does not include the legacy demo, login or journal pages.
 
+## Cloudflare Workers
+
+For Workers Builds, leave the build command empty and use `npx wrangler deploy`
+as the deploy command. Wrangler runs `node scripts/build-pages.mjs --worker`
+before packaging `worker.js` and the static files in `.worker-assets/`.
+For a local check use `npx wrangler deploy --dry-run`.
+
+The Worker serves the landing page and dashboard. Every asset request runs
+through the Worker for invocation logging. No OpenNext build is required.
+
 ## Cloudflare Pages
 
 Use Node 22 or newer. The static build has no package dependencies.

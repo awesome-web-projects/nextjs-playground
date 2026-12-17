@@ -38,3 +38,9 @@ next-env.d.ts
 # Generated standalone preview and Pages package
 /Reasonlearn.html
 /Reasonlearn-Cloudflare.zip
+
+# Cloudflare Workers
+/.worker-assets/
+/.wrangler/
+.dev.vars
+.dev.vars.*

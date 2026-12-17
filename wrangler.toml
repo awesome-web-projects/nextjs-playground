@@ -1,15 +1,15 @@
 name = "reasonlearn"
-main = ".open-next/worker.js"
+main = "worker.js"
 compatibility_date = "2024-12-30"
-compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[build]
+command = "node scripts/build-pages.mjs --worker"
 
 [assets]
-directory = ".open-next/assets"
+directory = "./.worker-assets"
 binding = "ASSETS"
-
-[[services]]
-binding = "WORKER_SELF_REFERENCE"
-service = "reasonlearn"
+# Route asset requests through the Worker for invocation logging.
+run_worker_first = true
 
 [observability.logs]
 enabled = true
