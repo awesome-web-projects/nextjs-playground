@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mount } from '../src/studio/studio.js'
 
 // Exercise the browser controller without installing browser dependencies.
-test('write, checkpoint, restore, insert a shared citation and clear only indexes', () => {
+test('write, checkpoint, restore, insert a shared citation and clear only indexes', async () => {
     const storage = () => {
         const map = new Map()
         return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value),
@@ -45,6 +45,30 @@ test('write, checkpoint, restore, insert a shared citation and clear only indexe
     click(null, null, 'workers')
     click('review')
     assert.match(get('#panel').innerHTML, /Similarity check/)
+    click('prompt', '0')
+    click('ask')
+    assert.match(get('#answer').textContent, /Copy prompt/)
+    let disposed = false
+    window.LanguageModel = {
+        availability: async () => 'available',
+        create: async () => ({
+            prompt: async request => request.includes('Third paper') ? 'Revise title.\nAdd context.' : '',
+            destroy: () => { disposed = true },
+        }),
+    }
+    click('ask')
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(disposed, true)
+    assert.equal(get('#use-answer').hidden, false)
+    click('annotate')
+    assert.match(saved().papers[2].text, /% Revise title.\n% Add context./)
+    click(null, null, 'people')
+    get('#note').value = '<check> the reference'
+    get('#note-section').value = 'Introduction'
+    click('add-note')
+    assert.match(get('#panel').innerHTML, /&lt;check&gt;/)
+    click('resolve', '0')
+    assert.equal(saved().papers[2].notes[0].done, true)
     click('compile')
     assert.match(get('#rl-dialog').innerHTML, /latexmk/)
     click('clear')

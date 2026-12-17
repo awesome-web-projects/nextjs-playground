@@ -17,13 +17,13 @@ for (const studioOnly of [false, true]) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05090b">
 <title>Reasonlearn | Research paper studio</title>
-<meta name="description" content="Write LaTeX, organize shared BibTeX references, review citations and compare research drafts.">
+<meta name="description" content="Write in LaTeX, refine research papers with on-device AI and manage shared BibTeX references.">
 <link rel="icon" href="${base}reasonlearn.svg">
 <link rel="stylesheet" href="${base}site.css">
 <script type="module" src="${base}start.js"></script>
 </head>
 <body>
-<noscript>Enable JavaScript to edit papers in this preview.</noscript>
+<noscript>Enable JavaScript to edit papers in Reasonlearn.</noscript>
 <main>${page(studioOnly)}</main>
 </body></html>`
     await writeFile(studioOnly ? 'out/dashboard/index.html' : 'out/index.html', html)

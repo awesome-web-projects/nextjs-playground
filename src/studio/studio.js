@@ -1,4 +1,4 @@
-import { icon } from './design.js'
+import { icon, panels } from './design.js'
 import { audit, bibliography, example, indexPaper, parseBib, similarity, template } from './research.js'
 
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
@@ -6,6 +6,14 @@ const date = time => new Date(time).toLocaleString()
 const button = (action, text, id = '') => `<button data-action="${action}" data-id="${escape(id)}">${text}</button>`
 const storageKey = 'reasonlearn.studio.v1'
 const cacheKey = 'reasonlearn.index.v1'
+
+export function highlight(text) {
+    return escape(text).replace(/(\\[a-zA-Z]+\*?)|(%[^\n]*)|(\$[^$\n]+\$)|([{}])/g,
+        (match, command, comment, math) => {
+            const type = command ? 'command' : comment ? 'comment' : math ? 'math' : 'brace'
+            return `<span class="tok-${type}">${match}</span>`
+        })
+}
 
 export function initial() {
     return { active: 0, bib: bibliography, papers: [
@@ -90,23 +98,42 @@ export function mount(root) {
         link.click()
         setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
+    function commands() {
+        dialog('Quick actions', `<input id="jump" autofocus type="search" placeholder="Find a tool…" aria-label="Find a tool">
+            <div class="rl-palette">${panels.map(([key, name]) => `<button data-panel="${key}">${icon(key)} ${name}</button>`).join('')}
+            ${button('new','New paper')}${button('compile','Compile paper')}${button('tex','Download TeX')}</div>`)
+    }
     function editor() {
         panel.innerHTML = `<div class="rl-editor">
           <aside><b>${icon('index')} Outline</b><div id="outline"></div>
             <b>Project files</b><button data-action="source">${icon('file')} main.tex</button>
             <button data-panel="library">${icon('library')} shared.bib</button></aside>
           <div class="rl-code"><div class="rl-strip">${icon('code')} main.tex ${button('tex', 'Export ↓')}</div>
+            <div class="rl-format" role="group" aria-label="Insert LaTeX">
+              ${button('insert','§ Section','section')}${button('insert','B','textbf')}${button('insert','<em>I</em>','emph')}
+              ${button('insert','∑ Math','math')}<button data-panel="library">“ Cite</button>
+              <button data-panel="workers">${icon('workers')} AI</button></div>
             <div class="rl-write"><pre id="numbers" aria-hidden="true"></pre>
-              <textarea aria-label="LaTeX source" id="source" wrap="off" spellcheck="false"></textarea></div></div>
-          <div class="rl-reader"><div class="rl-strip">${icon('file')} Reading preview <small>Approximate</small></div>
+              <div class="rl-highlight"><pre id="highlight" aria-hidden="true"></pre>
+              <textarea aria-label="LaTeX source" id="source" wrap="off" spellcheck="false"></textarea></div></div></div>
+          <div class="rl-reader"><div class="rl-strip">${icon('file')} Reading view ${button('print', 'Print ↓')}</div>
             <div id="paper"></div></div></div>`
         const area = find('#source')
         area.value = current().text
-        area.onscroll = () => { find('#numbers').scrollTop = area.scrollTop }
+        const intro = area.value.indexOf('\\maketitle')
+        const pos = caret ?? (intro < 0 ? 0 : intro + 10)
+        area.setSelectionRange(pos, pos)
+        area.onscroll = () => {
+            find('#numbers').scrollTop = area.scrollTop
+            find('#highlight').scrollTop = area.scrollTop
+            find('#highlight').scrollLeft = area.scrollLeft
+        }
         updateReader()
     }
     function updateReader() {
         const s = current().text
+        find('#highlight').innerHTML = highlight(s) + '\n'
+        find('#source').onscroll()
         find('#paper').innerHTML = reader(s, state.bib)
         find('#numbers').textContent = s.split('\n').map((_, i) => i + 1).join('\n')
         find('#outline').innerHTML = indexPaper(s).sections.map(x => button('line', escape(x.name), x.line)).join('')
@@ -135,6 +162,46 @@ export function mount(root) {
         find('#bib').value = state.bib
         references()
     }
+    const prompts = [
+        'Write a concise abstract grounded in the manuscript. Keep every numerical claim exact.',
+        'Identify unclear arguments. Quote each sentence and propose a more precise alternative.',
+        'List claims that need supporting citations. Do not invent sources.',
+    ]
+    async function assist(copyOnly) {
+        const output = find('#answer')
+        const ask = find('#ask')
+        const use = find('#use-answer')
+        use.hidden = true
+        const instruction = find('#instruction').value.trim()
+        if (!instruction) { find('#instruction').focus(); return }
+        const prompt = instruction + '\n\nManuscript (LaTeX)\n' + current().text
+        if (copyOnly) {
+            try {
+                await navigator.clipboard.writeText(prompt)
+                output.textContent = 'Prompt and manuscript copied. Paste into your preferred AI editor.'
+            } catch { output.textContent = prompt }
+            return
+        }
+        let session
+        ask.disabled = true
+        try {
+            const model = window.LanguageModel
+            if (!model || await model.availability() === 'unavailable') {
+                output.textContent = 'This browser has no on-device model. Use Copy prompt to take your instructions and draft to an AI editor.'
+                return
+            }
+            output.textContent = 'Preparing the on-device model…'
+            session = await model.create()
+            output.textContent = 'Reading your manuscript…'
+            output.textContent = await session.prompt(prompt)
+            use.hidden = !output.textContent.trim()
+        } catch {
+            output.textContent = 'The browser could not complete this request. Shorten the draft or use Copy prompt.'
+        } finally {
+            session?.destroy()
+            ask.disabled = false
+        }
+    }
     function workers() {
         const p = current()
         const issues = audit(p.text, state.bib)
@@ -144,9 +211,14 @@ export function mount(root) {
             return `<p>${escape(other.name)} · <strong>${result.score}%</strong> phrase overlap</p>
               ${result.example ? '<code>' + escape(result.example) + '</code>' : ''}`
         }).join('')
-        panel.innerHTML = `<section class="rl-pane"><div class="rl-title"><h3>Paper agents</h3>${button('review', 'Run local checks')}</div>
-          <p>Indexing, citation checks and similarity run locally. Autonomous edits and online verification are preview features.</p>
-          <div class="rl-process"><span>01 &nbsp; Read manuscript</span>${icon('arrow')}<span>02 &nbsp; Run checks</span>${icon('arrow')}<span>03 &nbsp; Review findings</span></div>
+        panel.innerHTML = `<section class="rl-pane"><div class="rl-title"><h3>AI writing assistant</h3><small>Working on ${escape(p.name)}</small></div>
+          <div class="rl-ai"><div class="rl-chips">${['Draft abstract','Improve clarity','Find unsupported claims'].map((label, i) => button('prompt', label, i)).join('')}</div>
+          <textarea id="instruction" aria-label="Instructions for the writing assistant">${prompts[0]}</textarea>
+          <div class="rl-title"><small>On-device AI · A model download may be required.</small><div>
+            ${button('copy','Copy prompt')} <button class="rl-primary" id="ask" data-action="ask">${icon('workers')} Ask AI</button></div></div>
+          <div id="answer" role="status"></div>
+          <button id="use-answer" data-action="annotate" hidden>Add suggestion as LaTeX comments</button></div>
+          <div class="rl-title"><h3>Paper checks</h3>${button('review', 'Run checks')}</div>
           <div class="rl-jobs">
           <article>${icon('index')}<h4>Index builder</h4><p>${idx.sections.length} sections · ${idx.keys.length} citation keys</p>
           ${idx.sections.map(s => button('line', escape(s.name), s.line)).join('')}</article>
@@ -170,16 +242,20 @@ export function mount(root) {
         panel.innerHTML = `<section class="rl-pane"><h3>Cache management</h3><p>Only generated indexes are cleared. Drafts, shared references and checkpoints are preserved.</p>
           <article><h4>Paper index</h4><p>${cache.length} papers · ${cache.length ? new Blob([JSON.stringify(cache)]).size : 0} bytes</p>
           ${button('reindex','Rebuild index')} ${button('clear','Clear cache')}</article>
-          <article><h4>PDF build cache</h4><p>Preview · No compilation server connected.</p></article></section>`
+          <article><h4>Library storage</h4><p>${parseBib(state.bib).entries.length} references · ${state.papers.reduce((n,p) => n + p.versions.length, 0)} checkpoints</p>
+          ${button('bib','Download shared.bib')}</article></section>`
     }
     function team() {
-        panel.innerHTML = `<section class="rl-pane"><h3>Real-time collaboration · Preview</h3>
-          <p>Example session with two coauthors. No one else can see this browser draft.</p>
-          <div class="rl-split"><article><h4>Shared manuscript</h4>
-          <p>Aisha K. · Editing the introduction</p><blockquote>How much information does a <mark>single bit</mark> convey?<span class="rl-cursor">AK</span></blockquote>
-          <p>Jon L. · Reviewing references</p></article>
-          <article><h4>Inline discussion</h4><p>Jon · Could we add a numerical example?</p>
-          <p>Aisha · I added the entropy at p = 1/4 in Results.</p><small>Invites and comments require the collaboration service.</small></article></div></section>`
+        const p = current()
+        const notes = p.notes || []
+        panel.innerHTML = `<section class="rl-pane"><div class="rl-title"><h3>Coauthor review</h3>${button('notes','Export review ↓')}</div>
+          <p>Collect comments by section. Notes stay with this paper in your browser.</p>
+          <div class="rl-split"><section>
+          <label>Section<select id="note-section"><option>Whole paper</option>${indexPaper(p.text).sections.map(s => `<option>${escape(s.name)}</option>`).join('')}</select></label>
+          <textarea id="note" placeholder="Leave a question or suggest an edit…" aria-label="Review note"></textarea>
+          ${button('add-note','Add note')}</section><section><h4>${notes.filter(n => !n.done).length} open notes</h4>
+          ${notes.map((n,i) => `<article><small>${escape(n.section)}</small><p>${escape(n.text)}</p>
+          ${button('resolve',n.done ? 'Reopen' : 'Resolve', i)}</article>`).join('') || '<p>Choose a section to start a review.</p>'}</section></div></section>`
     }
 
     const views = { file: editor, library, workers, people: team, version: versions, cache: cachePanel }
@@ -198,6 +274,9 @@ export function mount(root) {
         if (field.id === 'source') { current().text = field.value; save(); updateReader() }
         if (field.id === 'bib') { state.bib = field.value; save(); references() }
         if (field.id === 'search') references()
+        if (field.id === 'jump') root.querySelectorAll('.rl-palette button').forEach(item => {
+            item.hidden = !item.textContent.toLowerCase().includes(field.value.toLowerCase())
+        })
     })
     on('focusout', e => {
         if (e.target.id === 'source') caret = e.target.selectionStart
@@ -239,6 +318,7 @@ export function mount(root) {
         const b = e.target.closest('button')
         if (!b) return
         const { action, id, panel: key } = b.dataset
+        if (b.closest('.rl-palette')) modal.close()
         if (key) return show(key, !b.closest('#workspace'))
         const p = current()
         if (action === 'open' || action === 'expand') {
@@ -246,6 +326,49 @@ export function mount(root) {
             focusMode(action === 'open' || !find('#workspace').classList.contains('rl-focus'))
         }
         if (action === 'close') modal.close()
+        if (action === 'commands') commands()
+        if (action === 'prompt') find('#instruction').value = prompts[id]
+        if (action === 'ask' || action === 'copy') assist(action === 'copy')
+        if (action === 'annotate') {
+            const suggestion = find('#answer').textContent
+            checkpoint()
+            const comments = suggestion.split(/\r\n?|\n/).map(line => '% ' + line).join('\n')
+            const offset = caret ?? p.text.indexOf('\\begin{document}')
+            const pos = offset < 0 ? 0 : p.text.lastIndexOf('\n', offset - 1) + 1
+            p.text = p.text.slice(0, pos) + comments + '\n' + p.text.slice(pos)
+            caret = pos
+            save()
+            show('file')
+            find('#source').focus()
+        }
+        if (action === 'add-note') {
+            const text = find('#note').value.trim()
+            if (!text) return find('#note').focus()
+            p.notes = [{ text, section: find('#note-section').value, done: false }, ...(p.notes || [])]
+            save()
+            team()
+        }
+        if (action === 'resolve') { p.notes[id].done = !p.notes[id].done; save(); team() }
+        if (action === 'notes') exportFile('review.txt', p.name + '\n\n' + (p.notes || []).map(n =>
+            (n.done ? '[x] ' : '[ ] ') + n.section + '\n' + n.text).join('\n\n'))
+        if (action === 'insert') {
+            const field = find('#source')
+            const from = field.selectionStart
+            const to = field.selectionEnd
+            const text = field.value.slice(from, to) || (id === 'section' ? 'Section title' : id === 'math' ? 'x^2' : 'text')
+            const prefix = id === 'math' ? '$' : '\\' + id + '{'
+            field.setRangeText(prefix + text + (id === 'math' ? '$' : '}'), from, to)
+            p.text = field.value
+            field.focus()
+            field.setSelectionRange(from + prefix.length, from + prefix.length + text.length)
+            save()
+            updateReader()
+        }
+        if (action === 'print') {
+            if (modal.open) modal.close()
+            if (view !== 'file') show('file')
+            window.print()
+        }
         if (action === 'new') dialog('New paper', '<form><label>Paper title<input id="new-title" maxlength="100" required autofocus></label><button class="rl-primary">Create paper</button></form>')
         if (action === 'snapshot') { checkpoint(); versions() }
         if (action === 'restore') {
@@ -293,13 +416,18 @@ export function mount(root) {
         }
         if (action === 'compile') {
             const issues = audit(p.text, state.bib)
-            dialog('Compile paper · Preview', `<p>The PDF service is not connected. Export both files into one folder to compile with TeX Live.</p>
-              <article><strong>Local preflight</strong><p>${escape(issues.join(' · ') || 'No local issues found.')}</p></article>
+            dialog('Compile paper', `<p>Print the reading view or save it as a PDF. For full LaTeX typesetting, export both files to the same folder and run the command below.</p>
+              <button class="rl-primary" data-action="print">Print / Save PDF</button>
+              <article><strong>Preflight</strong><p>${escape(issues.join(' · ') || 'No local issues found.')}</p></article>
               <div class="rl-process"><span>pdfLaTeX</span>${icon('arrow')}<span>BibTeX</span>${icon('arrow')}<span>PDF</span></div>
               <pre>latexmk -pdf main.tex</pre><div class="rl-actions">${button('tex','main.tex ↓')}${button('bib','shared.bib ↓')}</div>`)
         }
     })
     window.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault()
+            commands()
+        }
         if (e.key === 'Escape' && !modal.open) focusMode(false)
     }, { signal: controller.signal })
     reindex()

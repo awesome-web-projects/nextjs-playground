@@ -20,27 +20,46 @@ export function icon(key) {
 }
 const logo = `<a class="rl-logo" href="#top" aria-label="Reasonlearn home"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true"><path fill="#46edff" d="M2 8 17 2v26L2 34z"/><path fill="#6ff3ad" d="M20 2 34 8v26L20 28z"/><path fill="#031010" d="m8 12 9-4v5l-9 4zm0 9 9-4v5l-9 4zm12-4 9 4v5l-9-4z"/></svg>reasonlearn</a>`
 
-// Contour lines are drawn as Bézier curves so they scale with the viewport.
-function contours() {
-    const lines = Array.from({ length: 44 }, (_, i) =>
-        `<path d="M-20 ${36 + i * 6} C130 ${40 + i * 10} 138 ${506 - i * 11} 310 ${360 - i * 2} S540 ${260 + i * 3} 650 515"/>`).join('')
-    return `<svg class="rl-contours" viewBox="0 0 1440 520" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <defs><linearGradient id="rl-waves"><stop stop-color="#00dcff" stop-opacity=".56"/><stop offset=".8" stop-color="#00d8ff" stop-opacity="0"/></linearGradient>
-        <linearGradient id="rl-green"><stop stop-color="#52f6af" stop-opacity=".5"/><stop offset=".83" stop-color="#50f2ac" stop-opacity="0"/></linearGradient></defs>
-        <g stroke="url(#rl-waves)" stroke-width=".8">${lines}</g>
-        <g transform="translate(1440 0) scale(-1 1)" stroke="url(#rl-green)" stroke-width=".8">${lines}</g></svg>`
+// Entropy of a binary source, plotted directly from the manuscript's equation.
+function manuscript() {
+    const line = Array.from({ length: 101 }, (_, i) => {
+        const p = i / 100
+        const entropy = i === 0 || i === 100 ? 0 : -p * Math.log2(p) - (1-p) * Math.log2(1-p)
+        return (i ? 'L' : 'M') + (20 + i * 2.6).toFixed(1) + ' ' + (95 - 82 * entropy).toFixed(1)
+    }).join(' ')
+    return `<div class="rl-art">
+      <div class="rl-orbit"></div>
+      <div class="rl-sheet">
+        <div class="rl-folio">INFORMATION THEORY <span>01</span></div>
+        <h3>Measuring information<br>in binary signals</h3>
+        <div class="rl-byline">Research group &nbsp; · &nbsp; Short communication</div>
+        <h4>1 &nbsp; Introduction</h4>
+        <p>How much information does a single bit convey? <mark>Shannon’s theory</mark> connects uncertainty with the probabilities of the possible outcomes <sup>[1]</sup>.</p>
+        <div class="rl-formula">H(p) = −p log₂ p − (1 − p) log₂ (1 − p)</div>
+        <svg viewBox="0 0 300 112" role="img" aria-label="Binary entropy reaches one bit at probability one half">
+          <path d="M20 13H280M20 54H280M20 95H280M150 13V95" stroke="#c1cfcf" stroke-dasharray="3 3"/>
+          <path d="${line} Z" fill="#d5f4ee" fill-opacity=".7"/>
+          <path d="${line}" fill="none" stroke="#037e77" stroke-width="2"/>
+          <circle cx="150" cy="13" r="4" fill="#006862"/>
+          <g fill="#455657" font-size="9"><text x="6" y="16">1</text><text x="18" y="108">0</text><text x="143" y="108">0.5</text><text x="278" y="108">1</text></g>
+        </svg>
+        <small>Figure 1. Entropy of a binary source.</small>
+      </div>
+      <button class="rl-floating rl-formula-card" data-panel="file">${icon('code')}<span>LaTeX source<code>H(p) = −p \\log_2 p …</code></span></button>
+      <button class="rl-floating rl-citation-card" data-panel="library">${icon('check')}<span>Citation linked<code>shannon1948 · shared.bib</code></span></button>
+    </div>`
 }
 
 export const panels = [
-    ['file', 'Editor'], ['library', 'References'], ['workers', 'Workers'],
-    ['people', 'Team'], ['version', 'Versions'], ['cache', 'Cache'],
+    ['file', 'Editor'], ['library', 'References'], ['workers', 'AI assistant'],
+    ['people', 'Review'], ['version', 'Versions'], ['cache', 'Cache'],
 ]
 
 const features = [
-    ['file', 'LaTeX & BibTeX', 'Write equations, navigate sections and see a reading preview alongside your source. Explore the PDF compilation workflow.'],
-    ['workers', 'Paper agents', 'Follow indexing, citation checks and similarity scans in one queue. Inspect each finding before you edit.'],
-    ['people', 'Real-time collaboration', 'Preview coauthor cursors, inline feedback and a shared editing session.'],
-    ['library', 'Citation verification', 'Find missing keys, incomplete metadata and repeated DOIs before submission.'],
+    ['file', 'LaTeX & BibTeX', 'Insert equations, jump between sections and read your typeset draft alongside the source.'],
+    ['workers', 'AI writing assistant', 'Ask for a sharper abstract or a clearer argument with on-device AI in supported browsers.'],
+    ['people', 'Coauthor review', 'Pin notes to sections and send a review file to your coauthors.'],
+    ['library', 'Citation verification', 'Catch unresolved citation keys, incomplete metadata and duplicate DOIs before submission.'],
     ['version', 'Version control', 'Save a checkpoint of your paper and bibliography. Compare revisions and restore an earlier draft.'],
     ['cache', 'Cache management', 'Inspect the local index, rebuild it after an import or clear derived data without touching your papers.'],
 ]
@@ -48,34 +67,41 @@ const features = [
 export function page(studioOnly = false) {
     return `<div id="top" class="rl ${studioOnly ? 'studio-only' : ''}">
     <header class="rl-nav rl-width">${studioOnly ? logo.replace('#top', '/') : logo}
-      <nav><a href="#workspace">Workspace</a><a href="#features">Features</a><a href="#library">References</a><a href="#questions">FAQ</a></nav>
+      <nav><a href="#workspace">Editor</a><a href="#features">Features</a><a href="#library">References</a><a href="#questions">FAQ</a></nav>
       <button data-action="open" class="rl-primary">Open studio ${icon('external')}</button>
     </header>
     <section class="rl-hero">
-      ${contours()}
-      <div class="rl-kicker"><i></i> Research workspace <span>Preview</span></div>
-      <h1>One workspace for<br><em>your next paper.</em></h1>
-      <p>Write in LaTeX, share a BibTeX library across papers and check citations without leaving your draft.</p>
-      <div class="rl-actions"><button data-action="open" class="rl-primary">Start writing ${icon('arrow')}</button>
-      <button data-panel="workers">${icon('workers')} Explore paper agents</button></div>
+      <div class="rl-width rl-hero-grid">
+        <div class="rl-lead">
+          <div class="rl-kicker">${icon('workers')} AI-assisted LaTeX studio</div>
+          <h1>Write the paper.<br><em>Keep the flow.</em></h1>
+          <p>Draft in LaTeX, refine your arguments with AI and manage citations across papers. All in one browser workspace.</p>
+          <div class="rl-actions"><button data-action="new" class="rl-primary">${icon('plus')} New paper</button>
+          <button data-panel="workers">${icon('workers')} Try the assistant</button></div>
+          <small>Start without an account · Drafts stay on this device</small>
+        </div>
+        ${manuscript()}
+      </div>
     </section>
+    <div class="rl-width rl-desk-heading"><div><div class="rl-overline">Workspace</div><h2>Paper studio</h2></div>
+      <button data-action="commands">${icon('search')} Quick actions <kbd>⌘ K</kbd></button></div>
     <section id="workspace" class="rl-shell rl-width" aria-label="Interactive paper studio">
       <div class="rl-bar">
         <div class="rl-project">${icon('file')}<select id="papers" aria-label="Active paper"></select></div>
         <button data-action="new" title="New paper" aria-label="New paper">${icon('plus')}</button>
         <span id="saved" role="status"></span>
-        <button class="rl-faces" data-panel="people" title="Collaboration preview" aria-label="Collaboration preview"><span>AK</span><span>JL</span><span>+</span></button>
+        <button class="rl-faces" data-panel="people" title="Review notes" aria-label="Review notes">${icon("people")} Notes</button>
         <button class="rl-primary" data-action="compile">${icon('play')} Compile</button>
         <button data-action="expand" aria-label="Toggle focused workspace" title="Toggle focus mode">${icon('expand')}</button>
       </div>
       <div class="rl-tabs" role="group" aria-label="Studio tools">${panels.map(([key, label]) =>
         `<button data-panel="${key}" aria-pressed="${key === 'file'}">${icon(key)}${label}</button>`).join('')}</div>
       <div id="panel"></div>
-      <div class="rl-status"><span><i></i> Browser workspace</span><span id="counts"></span><span id="storage">Local only</span></div>
+      <div class="rl-status"><span><i></i> On device</span><span id="counts"></span><span id="storage">Local only</span></div>
     </section>
     <section class="rl-width rl-section" id="features">
       <div class="rl-overline">01 / Research tools</div>
-      <h2>Stay close to the manuscript.</h2>
+      <h2>From equations to final edits.</h2>
       <div class="rl-cards">${features.map(([key, title, copy]) =>
         `<button data-panel="${key}"><span>${icon(key)}${icon('external')}</span><strong>${title}</strong><span>${copy}</span></button>`).join('')}</div>
     </section>
@@ -90,10 +116,12 @@ export function page(studioOnly = false) {
       <div class="rl-branches"><span>${icon('file')} Binary signals</span><span>${icon('file')} Coding notes</span></div></div>
     </section>
     <section class="rl-width rl-section" id="questions"><div class="rl-overline">03 / Questions</div>
-      <h2>Inside the preview.</h2>
+      <h2>Common questions.</h2>
       <details><summary>Where are my papers stored?</summary><p>Drafts, shared references and versions stay in this browser on this device. Export your files before clearing site data.</p></details>
-      <details><summary>Can I compile and collaborate here?</summary><p>The reading view approximates common LaTeX commands. Compilation, cloud sync, agent execution and real-time coauthor sessions are interface previews. Export the TeX and shared.bib files for a local build.</p></details>
-      <details><summary>What do the checks cover?</summary><p>Local checks compare citation keys with your BibTeX entries, flag metadata issues and measure five-word phrase overlap across papers here. They do not verify a source online or judge plagiarism.</p></details>
+      <details><summary>How do I create a PDF?</summary><p>Choose Compile for a citation check and a printable reading view. For full LaTeX typesetting, download main.tex and shared.bib and run latexmk -pdf main.tex with TeX Live.</p></details>
+      <details><summary>How does the AI assistant work?</summary><p>The assistant uses a browser language model where available. You choose when to start it. The citation, outline and similarity checks work independently in every browser.</p></details>
+      <details><summary>How can I work with coauthors?</summary><p>Save section notes in Review and export them for your coauthors. Each browser keeps its own copy of the manuscript.</p></details>
+      <details><summary>What do the checks cover?</summary><p>Local checks compare citation keys with your BibTeX entries, flag metadata issues and measure five-word phrase overlap across papers here. Use the original publication to confirm each claim.</p></details>
     </section>
     <footer class="rl-width">${logo}<a href="#top">Back to top ↑</a></footer>
     <dialog id="rl-dialog"></dialog>

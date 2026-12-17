@@ -29,8 +29,15 @@ Browser storage on a local file may be unavailable or differ from the hosted ori
 The editor saves drafts and checkpoints in local storage. Use a single tab and
 export your TeX and BibTeX for backups. The reading view renders a limited subset
 of LaTeX. Review checks compare local citation keys, metadata and five-word phrases.
-The compiler, autonomous workers and coauthor sessions are design previews.
-This build does not submit papers to an external service.
+Use Ctrl+K or Cmd+K for quick actions. Review stores notes by section and
+exports a text file for coauthors. Print / Save PDF uses the reading view.
+For full typesetting, export the source and shared.bib and run LaTeX locally.
+
+The assistant checks for the browser LanguageModel API. In supported browsers,
+the first request may require a model download. Copy prompt includes the
+manuscript and instructions for use in an external editor of your choice.
+No application server receives drafts. Live coauthor sync and remote builds
+remain separate integrations.
 
 ## Next.js development
 

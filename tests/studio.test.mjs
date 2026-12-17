@@ -35,3 +35,11 @@ test('the landing page and standalone studio expose every tool', () => {
         for (const [key] of panels) assert.ok(page(mode).includes('data-panel="' + key + '"'))
     }
 })
+
+test('syntax coloring preserves the source and escapes HTML', async () => {
+    const { highlight } = await import('../src/studio/studio.js')
+    const source = String.raw`\section{Results} $x^2$ % <img>`
+    const html = highlight(source)
+    for (const token of ['command', 'math', 'comment', 'brace']) assert.ok(html.includes('tok-' + token))
+    assert.equal(html.replace(/<[^>]+>/g, ''), source.replace('<img>', '&lt;img&gt;'))
+})
