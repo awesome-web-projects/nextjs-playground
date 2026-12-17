@@ -1,3 +1,4 @@
+import { blogs } from '../posts'
 import { Signal } from '@/components/Signal'
 import Link from 'next/link'
 
@@ -48,6 +49,10 @@ const defaultContent = {
     title: 'Demo article not found',
     subtitle:
         'This is a placeholder for future blog entries. Create a post and map it in this route.',
+}
+
+export function generateStaticParams() {
+    return [demoArticle, ...blogs].map(({ id }) => ({ blogid: id }))
 }
 
 export default async function BlogDetailPage({

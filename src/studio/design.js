@@ -66,7 +66,7 @@ const features = [
 
 export function page(studioOnly = false) {
     return `<div id="top" class="rl ${studioOnly ? 'studio-only' : ''}">
-    <header class="rl-nav rl-width">${studioOnly ? logo.replace('#top', '/') : logo}
+    <header class="rl-nav rl-width">${studioOnly ? logo.replace('#top', '../') : logo}
       <nav><a href="#workspace">Editor</a><a href="#features">Features</a><a href="#library">References</a><a href="#questions">FAQ</a></nav>
       <button data-action="open" class="rl-primary">Open studio ${icon('external')}</button>
     </header>

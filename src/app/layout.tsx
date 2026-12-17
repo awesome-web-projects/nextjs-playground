@@ -7,7 +7,7 @@ import './globals.css'
 export const metadata: Metadata = {
     title: 'Reasonlearn | Research paper studio',
     description: 'Write LaTeX, organize shared BibTeX references, review citations and compare research drafts.',
-    icons: { icon: '/reasonlearn.svg' },
+    icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/reasonlearn.svg` },
 }
 
 export default function RootLayout({
