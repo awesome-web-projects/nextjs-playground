@@ -34,3 +34,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Generated standalone preview and Pages package
+/Reasonlearn.html
+/Reasonlearn-Cloudflare.zip

@@ -5,6 +5,8 @@
     "type": "module",
     "scripts": {
         "dev": "next dev",
+        "build:pages": "node scripts/build-pages.mjs",
+        "test:studio": "node --test tests/*.test.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "next lint",

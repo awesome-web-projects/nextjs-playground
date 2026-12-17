@@ -32,16 +32,16 @@ const blogs = [
 
 export default function ReasonlearnProjectsBlogHub() {
     return (
-        <main className="min-h-screen bg-slate-950 text-slate-100">
+        <main className="min-h-screen bg-background text-foreground">
             <div className="relative overflow-hidden">
                 <div className="pointer-events-none absolute inset-0">
                     <div className="absolute -top-48 right-0 h-96 w-96 rounded-full bg-cyan-500/20 blur-3xl" />
-                    <div className="absolute left-0 top-24 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
+                    <div className="absolute left-0 top-24 h-96 w-96 rounded-full bg-secondary/10 blur-3xl" />
                 </div>
                 <section className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-20 pt-16">
                     <div className="flex flex-wrap items-end justify-between gap-6">
                         <div>
-                            <p className="text-xs uppercase tracking-[0.3em] text-slate-400">
+                            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
                                 reasonlearn blog
                             </p>
                             <h1 className="mt-3 text-4xl font-semibold text-white md:text-5xl">
@@ -55,7 +55,7 @@ export default function ReasonlearnProjectsBlogHub() {
                             </p>
                         </div>
                         <Link
-                            className="rounded-full border border-slate-700 bg-slate-950/40 px-5 py-2 text-sm text-slate-200 transition hover:bg-slate-900/60 hover:text-white"
+                            className="rounded-full border border-slate-700 bg-background/40 px-5 py-2 text-sm text-slate-200 transition hover:bg-card/60 hover:text-white"
                             href="/"
                         >
                             Back to home
@@ -66,9 +66,9 @@ export default function ReasonlearnProjectsBlogHub() {
                         {blogs.map((blog) => (
                             <article
                                 key={blog.id}
-                                className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-xl"
+                                className="rounded-2xl border border-border bg-card/60 p-6 shadow-xl"
                             >
-                                <div className="flex items-center gap-3 text-xs uppercase tracking-[0.25em] text-slate-500">
+                                <div className="flex items-center gap-3 text-xs uppercase tracking-[0.25em] text-muted-foreground">
                                     <span>{blog.tag}</span>
                                     <span>{blog.readTime}</span>
                                 </div>
@@ -78,10 +78,10 @@ export default function ReasonlearnProjectsBlogHub() {
                                 <p className="mt-3 text-sm text-slate-300">
                                     {blog.excerpt}
                                 </p>
-                                <div className="mt-6 flex items-center justify-between text-xs text-slate-500">
+                                <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
                                     <span>{blog.date}</span>
                                     <Link
-                                        className="text-cyan-200 hover:text-cyan-100"
+                                        className="text-primary hover:text-cyan-100"
                                         href={`/blogs/${blog.id}`}
                                     >
                                         Read story

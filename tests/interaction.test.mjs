@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mount } from '../src/studio/studio.js'
+
+// Exercise the browser controller without installing browser dependencies.
+test('write, checkpoint, restore, insert a shared citation and clear only indexes', () => {
+    const storage = () => {
+        const map = new Map()
+        return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value),
+            removeItem: key => map.delete(key) }
+    }
+    globalThis.localStorage = storage()
+    globalThis.sessionStorage = storage()
+    globalThis.window = { addEventListener() {} }
+    globalThis.document = { body: { classList: { remove() {} } } }
+    const nodes = new Map()
+    const listeners = {}
+    function get(selector) {
+        if (!nodes.has(selector)) nodes.set(selector, {
+            value: '', id: selector.slice(1), focus() {}, setSelectionRange() {},
+            close() { this.open = false }, showModal() { this.open = true }, scrollIntoView() {},
+        })
+        return nodes.get(selector)
+    }
+    const remove = mount({ querySelector: get, querySelectorAll: () => [],
+        addEventListener(type, fn) { listeners[type] = fn } })
+    const click = (action, id, panel) => listeners.click({
+        target: { closest: () => ({ dataset: { action, id, panel }, closest: () => true }) },
+    })
+    const saved = () => JSON.parse(localStorage.getItem('reasonlearn.studio.v1'))
+    const old = get('#source').value
+    click('snapshot')
+    get('#source').value = old + 'changed'
+    listeners.input({ target: get('#source') })
+    assert.equal(saved().papers[0].text, old + 'changed')
+    click('restore', '0')
+    assert.equal(saved().papers[0].text, old)
+    click('new')
+    get('#new-title').value = 'Third paper'
+    listeners.submit({ preventDefault() {} })
+    click(null, null, 'library')
+    assert.match(get('#matches').innerHTML, /Binary signals, Coding notes/)
+    click('cite', 'shannon1948')
+    assert.match(saved().papers[2].text, /\\cite\{shannon1948\}/)
+    click(null, null, 'workers')
+    click('review')
+    assert.match(get('#panel').innerHTML, /Similarity check/)
+    click('compile')
+    assert.match(get('#rl-dialog').innerHTML, /latexmk/)
+    click('clear')
+    assert.equal(sessionStorage.getItem('reasonlearn.index.v1'), null)
+    assert.equal(saved().papers.length, 3)
+    click('reindex')
+    assert.equal(JSON.parse(sessionStorage.getItem('reasonlearn.index.v1')).length, 3)
+    remove()
+})

@@ -1,29 +1,13 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import Link from 'next/link'
+import { AudioLines } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
-
 export const metadata: Metadata = {
-    title: 'reasonlearn | Reasoning-first technical writing and demos',
-    description:
-        'reasonlearn is a reasoning-first platform for technical writing, research summaries, and programming project demos. Explore LLM-assisted learning workflows and publish clear, evidence-backed narratives.',
-    keywords: [
-        'reasoning tools',
-        'technical writing',
-        'LLM learning',
-        'programming projects',
-        'research summaries',
-        'developer documentation',
-        'reasoning workflows',
-        'AI assisted writing',
-    ],
-    openGraph: {
-        title: 'reasonlearn | Reasoning-first technical writing and demos',
-        description:
-            'Explore LLM-assisted reasoning, technical writing, and programming project demos built with reasonlearn.',
-        type: 'website',
-    },
+    title: 'Reasonlearn | Research paper studio',
+    description: 'Write LaTeX, organize shared BibTeX references, review citations and compare research drafts.',
+    icons: { icon: '/reasonlearn.svg' },
 }
 
 export default function RootLayout({
@@ -33,7 +17,19 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={inter.className}>{children}</body>
+            <body>
+                <header className="legacy-nav border-b border-border">
+                    <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 px-6 py-5 text-sm">
+                        <Link href="/" className="mr-auto flex items-center gap-2 text-xl font-bold tracking-tight">
+                            <AudioLines className="text-primary" /> reasonlearn
+                        </Link>
+                        <Link href="/demo">Demo</Link>
+                        <Link href="/blogs/reasonlearn-projects">Journal</Link>
+                        <Button asChild variant="outline"><Link href="/login">Sign in</Link></Button>
+                    </nav>
+                </header>
+                {children}
+            </body>
         </html>
     )
 }

@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Reasonlearn paper studio
 
-## Getting Started
+The landing page and browser editor share the source in `src/studio/`.
+Next.js renders the landing page at `/` and the focused editor at `/dashboard`.
+The standalone Cloudflare Pages build includes those two routes and all their assets.
+It does not include the legacy demo, login or journal pages.
 
-First, run the development server:
+## Cloudflare Pages
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node 22 or newer. The static build has no package dependencies.
+
+```sh
+node --test tests/*.test.mjs
+node scripts/build-pages.mjs
+python3 -m http.server 3000 --bind 127.0.0.1 --directory out
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The Pages build command is `node scripts/build-pages.mjs` and the output directory is
+`out`. To publish via Wrangler, authenticate with `npx wrangler@4 login`. For a new
+Pages project, run `npx wrangler@4 pages project create reasonlearn --production-branch main` once.
+Deploy with `npx wrangler@4 pages deploy out --project-name reasonlearn --branch main`.
+Substitute your Pages project name if different.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run `node scripts/preview.mjs` to generate a standalone `Reasonlearn.html`.
+Browser storage on a local file may be unavailable or differ from the hosted origin.
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## Scope
 
-## Learn More
+The editor saves drafts and checkpoints in local storage. Use a single tab and
+export your TeX and BibTeX for backups. The reading view renders a limited subset
+of LaTeX. Review checks compare local citation keys, metadata and five-word phrases.
+The compiler, autonomous workers and coauthor sessions are design previews.
+This build does not submit papers to an external service.
 
-To learn more about Next.js, take a look at the following resources:
+## Next.js development
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Use `npm ci` and `npm run dev` for the complete app, or `npm run build` for Next.js.
